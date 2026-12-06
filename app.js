@@ -174,11 +174,11 @@ function vTable(){
 function vPast(key,selHtml){
   var p=PAST[key],yrs=[1,2,3].filter(function(y){return !F.yr||F.yr===y});
   var noCr=!p.foot;
-  var h='<h2>교육과정표</h2><p class="lead">[연극전공] 교육과정 시트와 같은 구성으로 2022년부터 2026년까지 학기별로 봅니다. 2022~2025년은 시트에 적힌 내용을 그대로 옮겼습니다.</p>'+selHtml;
+  var h='<h2>교육과정표</h2><p class="lead">[연극전공] 교육과정 시트와 같은 구성으로 2022년부터 2026년까지 학기별로 봅니다. 2022~2025년은 시트에 적힌 내용을 그대로 옮겼습니다. 과목명을 누르면 교과목 설명이 열립니다.</p>'+selHtml;
   var w=noCr?2:5;
   h+='<div class="panel"><div class="scroll"><table class="grid sheet"><thead><tr>'+yrs.map(function(y){return '<th colspan="'+w+'" class="yh">'+y+'학년</th>'}).join('')+'</tr><tr>'+yrs.map(function(){return '<th class="bl">교과목명</th>'+(noCr?'':'<th class="num">학점</th><th class="num">시수</th>')+'<th>담당교수'+(p.h2==='담당교수(2안)'?'(1안)':'')+'</th>'+(noCr?'':'<th>'+esc(p.h2)+'</th>')}).join('')+'</tr></thead><tbody>';
   p.rows.forEach(function(r){h+='<tr>'+yrs.map(function(y){var b=r[y-1];if(!b)return '<td class="bl"></td>'+(noCr?'<td></td>':'<td></td><td></td><td></td><td></td>');
-    return '<td class="bl" style="box-shadow:inset 4px 0 0 '+tc(pastTrack(b[0]))+'">'+esc(b[0])+'</td>'+(noCr?'':'<td class="num">'+esc(b[1])+'</td><td class="num">'+esc(b[2])+'</td>')+'<td>'+esc(b[3])+'</td>'+(noCr?'':'<td>'+esc(b[4])+'</td>')}).join('')+'</tr>'});
+    return '<td class="bl" style="box-shadow:inset 4px 0 0 '+tc(pastTrack(b[0]))+'"><button type="button" class="lnk" data-past="'+esc(b[0])+'">'+esc(b[0])+'</button></td>'+(noCr?'':'<td class="num">'+esc(b[1])+'</td><td class="num">'+esc(b[2])+'</td>')+'<td>'+esc(b[3])+'</td>'+(noCr?'':'<td>'+esc(b[4])+'</td>')}).join('')+'</tr>'});
   h+='</tbody>';
   if(p.foot)h+='<tfoot><tr>'+yrs.map(function(y){var t=p.foot[y-1];return '<td class="bl"><b>합계</b></td><td class="num"><b>'+t[0]+'</b></td><td class="num"><b>'+t[1]+'</b></td><td></td><td></td>'}).join('')+'</tr></tfoot>';
   h+='</table></div>'+legendTracks(5)+'</div>';
@@ -444,10 +444,27 @@ function simBind(){
     try{navigator.clipboard.writeText(txt).then(function(){done(true)},function(){done(false)})}catch(e){done(false)}};
 }
 
+
+function normName(n){return n.replace(/\([A-Z]\)/g,'').replace(/\s*\/\s*(조명|음향|무대|의상)/,'').replace(/\(캡스톤디자인\)/,'').replace(/^(연극|뮤지컬|LAB|아청극)\s+제작실습/,'제작실습').replace(/Ⅰ/g,'I').replace(/Ⅱ/g,'II').replace(/Ⅲ/g,'III').replace(/Ⅳ/g,'IV').replace(/워크샵/g,'워크숍').replace(/연극의 구성/,'연극 구성').replace(/\s/g,'')}
+function baseName(n){return n.replace(/(IV|III|II|I)$/,'')}
+function findCourse(name){
+  var k=normName(name),i,c;
+  for(i=0;i<COURSES.length;i++)if(normName(COURSES[i].name)===k)return [COURSES[i],true];
+  var b=baseName(k);
+  for(i=0;i<COURSES.length;i++){c=COURSES[i];if(baseName(normName(c.name))===b)return [c,false]}
+  return null;
+}
+function openPast(name){
+  var f=findCourse(name);
+  if(f){openCourse(f[0].code,(f[1]?'2026년 강의계획서의 같은 과목 설명입니다.':'같은 이름의 과목이 2026년에 없어, 이어지는 과목인 "'+f[0].name+'"의 2026년 설명을 보여 줍니다.')+' 당시 수업 내용과는 다를 수 있습니다.');return}
+  var d=$('drawer');d.innerHTML='<button type="button" class="btn x" id="closeDrawer">닫기</button><h2>'+esc(name)+'</h2><p class="lead">이 과목은 2026년 강의계획서에 없어 보여 드릴 설명이 없습니다. 교양 과목이거나 지금은 개설되지 않는 과목입니다.</p>';
+  d.classList.add('open');$('closeDrawer').focus();
+}
 /* ---------- 과목 상세 ---------- */
-function openCourse(code){
+function openCourse(code,note){
   var c=byCode[code];if(!c)return;
   var h='<button type="button" class="btn x" id="closeDrawer">닫기</button><h2>'+esc(c.name)+'</h2><div class="sub">'+esc(c.secs[0].en)+'</div>'+
+   (note?'<div class="find" style="margin:10px 0">'+esc(note)+'</div>':'')+
    '<p><span class="pill'+(c.cls==='전공필수'?' req':'')+'">'+c.cls+'</span> <span class="pill">'+c.mj+'전공 '+c.yr+'학년 '+c.sem+'학기</span> <span class="pill">'+c.cr+'학점 '+c.hr+'시수</span> <span class="pill">'+esc(c.lv)+'</span> <span class="pill" style="border-left:5px solid '+tc(c.track)+'">'+c.track+'</span></p>';
   h+='<h3>분반</h3><div class="scroll"><table class="grid"><thead><tr><th>분반</th><th>교수</th><th>시간·장소</th><th>교수학습 방법</th><th>평가</th></tr></thead><tbody>'+c.secs.map(function(s){return '<tr><td>'+s.sec+(s.xl?' <span class="pill xl">합반</span>':'')+'</td><td>'+esc(s.prof)+(s.team?' (팀티칭'+(s.tp?': '+esc(s.tp):'')+')':'')+'</td><td>'+esc(s.time)+'</td><td>'+s.methods.map(function(m){return '<span class="chip">'+esc(m)+'</span>'}).join('')+'</td><td>'+s.evals.map(function(e){return e.pct+'% '+esc(e.m.map(function(x){return x.replace(/^[A-Z]\./,'')}).join(', '))}).join('<br>')+'<br>출석 '+s.att+'%</td></tr>'}).join('')+'</tbody></table></div>';
   c.plans.forEach(function(p,i){
@@ -463,13 +480,14 @@ function openCourse(code){
 
 /* ---------- 이벤트 ---------- */
 document.addEventListener('click',function(e){
-  var t=e.target.closest('[data-f],[data-view],[data-course],[data-pick],[data-del],#closeDrawer');
+  var t=e.target.closest('[data-f],[data-view],[data-course],[data-past],[data-pick],[data-del],#closeDrawer');
   if(!t){if($('drawer').classList.contains('open')&&!e.target.closest('#drawer'))$('drawer').classList.remove('open');return}
   if(t.id==='closeDrawer'){$('drawer').classList.remove('open');return}
   if(t.hasAttribute('data-f')){var k=t.getAttribute('data-f'),v=t.getAttribute('data-v');F[k]=(k==='sem'||k==='yr')?+v:v;try{localStorage.setItem('curr-filter',JSON.stringify(F))}catch(x){}render();return}
   if(t.hasAttribute('data-view')){VIEW[t.getAttribute('data-view')]=t.getAttribute('data-v');render();return}
   if(t.hasAttribute('data-pick')){VIEW.course=t.getAttribute('data-pick');render();var c=$('compare');if(c)c.scrollIntoView({behavior:'smooth',block:'start'});return}
   if(t.hasAttribute('data-del')){SIM.add.splice(+t.getAttribute('data-del'),1);simSave();render();return}
+  if(t.hasAttribute('data-past')){openPast(t.getAttribute('data-past'));return}
   if(t.hasAttribute('data-course')){e.stopPropagation();openCourse(t.getAttribute('data-course'))}
 });
 document.addEventListener('change',function(e){if(e.target.id==='pickCourse'){VIEW.course=e.target.value;var y=window.scrollY;render();window.scrollTo(0,y)}});
@@ -484,7 +502,7 @@ document.addEventListener('mouseover',function(e){
 document.addEventListener('mousemove',function(e){var tip=$('tip');if(tip.style.display==='block'){var x=e.clientX+14,y=e.clientY+14,w=tip.offsetWidth,hh=tip.offsetHeight;if(x+w>window.innerWidth-8)x=e.clientX-w-10;if(y+hh>window.innerHeight-8)y=e.clientY-hh-10;tip.style.left=Math.max(4,x)+'px';tip.style.top=Math.max(4,y)+'px'}});
 window.addEventListener('hashchange',function(){render();window.scrollTo(0,0)});
 
-Promise.all([fetch('data.json?v=1796580788').then(function(r){return r.json()}),fetch('past.json?v=1796580788').then(function(r){return r.json()}).catch(function(){return {}})]).then(function(a){
+Promise.all([fetch('data.json?v=1796581021').then(function(r){return r.json()}),fetch('past.json?v=1796581021').then(function(r){return r.json()}).catch(function(){return {}})]).then(function(a){
   var d=a[0];PAST=a[1]||{};
   D=d;S=d.sections;TAGS=d.tags;
   TH=S.filter(function(s){return s.mj==='연극'});AC=S.filter(function(s){return s.mj==='연기'});
