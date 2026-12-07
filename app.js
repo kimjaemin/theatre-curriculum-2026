@@ -71,11 +71,12 @@ function bars(rows,max,unit,cls){ // rows: [label,value,(value2),(value3)]
   return rows.map(function(r){var n=r.length-1,vs=r.slice(1),txt=vs.map(function(v){return fmt(v,1)}).join(' / ');
     return '<div class="bar'+(n>1?' bar'+n:'')+'" data-tip="'+esc(r[0]+': '+vs.map(function(v){return fmt(v,1)+(unit||'')}).join(' / '))+'"><span>'+esc(r[0])+'</span><div class="tr">'+vs.map(function(v,i){return '<i'+(i?' class="'+'bc'[i-1]+'"':'')+' style="width:'+(v/max*100)+'%"></i>'}).join('')+'</div><span class="v">'+txt+'</span></div>'}).join('');
 }
-function courseCard(c,extra){
+function profNames(c){return uniq(c.secs.map(function(s){return s.prof})).join(', ')}
+function courseCard(c,extra,withProf){
   return '<button type="button" class="card'+(extra||'')+'" style="--tc:'+tc(c.track)+'" data-course="'+c.code+'" data-ser="'+esc(c.ser||'')+'">'+
    '<div class="nm">'+esc(c.name)+'</div><div class="mt">'+
    '<span class="pill'+(c.cls==='전공필수'?' req':'')+'">'+(c.cls==='전공필수'?'필수':'선택')+'</span>'+
-   '<span>'+c.cr+'학점 '+c.hr+'시수</span><span>분반 '+c.secs.length+'</span>'+(c.xl?'<span class="pill xl" data-tip="같은 교수, 같은 시간, 같은 계획서로 다른 과목과 함께 운영되는 분반이 있습니다.">합반</span>':'')+'</div></button>';
+   '<span>'+c.cr+'학점 '+c.hr+'시수</span><span>분반 '+c.secs.length+'</span>'+(c.xl?'<span class="pill xl" data-tip="같은 교수, 같은 시간, 같은 계획서로 다른 과목과 함께 운영되는 분반이 있습니다.">합반</span>':'')+'</div>'+(withProf?'<div class="pf">'+esc(profNames(c))+'</div>':'')+'</button>';
 }
 
 /* ---------- 1. 학생 이수 경로 ---------- */
@@ -351,7 +352,7 @@ function vMajors(){
   h+='<div class="panel"><h3>학기별 개설 과목</h3><div class="scroll"><div class="path" style="grid-template-columns:70px repeat(6,minmax(150px,1fr))"><div></div>';
   for(var y=1;y<=3;y++)for(var s=1;s<=2;s++)h+='<div class="hd">'+semLabel(y,s)+'</div>';
   MJ.forEach(function(mj){h+='<div class="rowhd">'+mj[0]+'</div>';
-    for(var y=1;y<=3;y++)for(var s=1;s<=2;s++)h+='<div class="cell">'+mj[2].filter(function(c){return c.yr===y&&c.sem===s}).map(function(c){return courseCard(c)}).join('')+'</div>'});
+    for(var y=1;y<=3;y++)for(var s=1;s<=2;s++)h+='<div class="cell">'+mj[2].filter(function(c){return c.yr===y&&c.sem===s}).map(function(c){return courseCard(c,'',true)}).join('')+'</div>'});
   h+='</div></div>'+legendTracks(11)+'</div>';
   // 계열 구성
   var trs=TRACKS.concat(['기타']);
@@ -373,7 +374,7 @@ function vMajors(){
   var ks=uniq(Object.keys(cc[0]).concat(Object.keys(cc[1]),Object.keys(cc[2]))).sort(function(x,y){return ct(y)-ct(x)});
   h+='<div class="cols"><div class="panel"><h3>핵심역량 하위역량 비중 비교 (분반 평균 %)</h3>'+mjLegend+bars(ks.map(function(k){return [k,cc[0][k]||0,cc[1][k]||0,cc[2][k]||0]}),null,'%')+'</div>';
   // 접점 후보
-  function chip(c){return '<span class="chip" style="cursor:pointer;border-left:4px solid '+tc(c.track)+'" data-course="'+c.code+'">'+esc(c.name)+' ('+c.yr+'-'+c.sem+')</span>'}
+  function chip(c){return '<span class="chip" style="cursor:pointer;border-left:4px solid '+tc(c.track)+'" data-course="'+c.code+'">'+esc(c.name)+' ('+c.yr+'-'+c.sem+')</span><div class="pf" style="margin:1px 0 0 6px">'+esc(profNames(c))+'</div>'}
   function pairTable(A,B,n){var pairs=[];A[2].forEach(function(x){B[2].forEach(function(yv){pairs.push([cos(x.tags,yv.tags),x,yv])})});
     pairs.sort(function(p,q){return q[0]-p[0]});
     var seen={},top=[];pairs.forEach(function(p){var k=(p[1].ser||p[1].name)+'|'+(p[2].ser||p[2].name);if(!seen[k]&&top.length<n){seen[k]=1;top.push(p)}});
@@ -512,7 +513,7 @@ document.addEventListener('mouseover',function(e){
 document.addEventListener('mousemove',function(e){var tip=$('tip');if(tip.style.display==='block'){var x=e.clientX+14,y=e.clientY+14,w=tip.offsetWidth,hh=tip.offsetHeight;if(x+w>window.innerWidth-8)x=e.clientX-w-10;if(y+hh>window.innerHeight-8)y=e.clientY-hh-10;tip.style.left=Math.max(4,x)+'px';tip.style.top=Math.max(4,y)+'px'}});
 window.addEventListener('hashchange',function(){render();window.scrollTo(0,0)});
 
-Promise.all([fetch('data.json?v=1796615398').then(function(r){return r.json()}),fetch('past.json?v=1796615398').then(function(r){return r.json()}).catch(function(){return {}})]).then(function(a){
+Promise.all([fetch('data.json?v=1796615639').then(function(r){return r.json()}),fetch('past.json?v=1796615639').then(function(r){return r.json()}).catch(function(){return {}})]).then(function(a){
   var d=a[0];PAST=a[1]||{};
   D=d;S=d.sections;TAGS=d.tags;
   TH=S.filter(function(s){return s.mj==='연극'});AC=S.filter(function(s){return s.mj==='연기'});DN=S.filter(function(s){return s.mj==='무용'});
