@@ -144,31 +144,37 @@ function vTable(){
   var selHtml='<div class="tabsel"><div class="seg" style="flex-wrap:wrap">'+keys.map(function(k){return '<button type="button" data-view="tkey" data-v="'+k+'" aria-pressed="'+(k===key)+'">'+k+'</button>'}).join('')+'</div></div>';
   if(key.indexOf('2026')!==0)return vPast(key,selHtml);
   var sem=+key.slice(5);
-  var all=TH.filter(function(s){return s.sem===sem});
-  // 합반은 묶음의 첫 분반(낮은 학년, 필수 먼저)에만 학점과 시수를 적는다
-  // 시트와 같은 규칙: 같은 학기에 교수와 요일·교시가 같으면 합반. 낮은 학년, 연극제작실습 먼저.
+  var ORD=['장면만들기','장면제작','창작 스튜디오','연극실습','연극과 상상','연극 구성과 설계','소리와 리듬','첨단미디어','연극개론','희곡분석','극장일반상식','연극제작실습','제작실습','제작워크숍','디자인 스튜디오','디렉터스랩','아동청소년극창작','무대언어','연출과 인물','무대감독','공연영상','작화','조명LAB','공연 SR','공연 Sound','연극교수학습방법','연극교육프로그램개발','연극의 스타일','세계연극사'];
+  function ord(s){if(s.mj!=='연극')return 0;for(var i=0;i<ORD.length;i++)if(s.name.indexOf(ORD[i])===0)return i;return 99}
   function tk(s){return s.prof+'|'+s.slots.map(function(x){return x[0]+x[1].join(',')}).join('/')}
   function fam(s){return (s.ser||s.name).replace(/^연극제작/,'제작')}
-  var owner={};all.slice().sort(function(a,b){return a.yr-b.yr||(a.name.indexOf('연극제작실습')===0?0:1)-(b.name.indexOf('연극제작실습')===0?0:1)||a.code.localeCompare(b.code)||a.sec.localeCompare(b.sec)}).forEach(function(s){var k=s.slots.length?tk(s):s.prof+'|'+fam(s);if(!s.slots.length){var m=all.filter(function(x){return x.prof===s.prof&&x.slots.length&&fam(x)===fam(s)})[0];if(m)k=tk(m)}if(!owner[k])owner[k]=s.id;s._own=owner[k]===s.id});
-  var ORD=['장면만들기','장면제작','창작 스튜디오','연극실습','연극과 상상','연극 구성과 설계','소리와 리듬','첨단미디어','연극개론','희곡분석','극장일반상식','연극제작실습','제작실습','제작워크숍','디자인 스튜디오','디렉터스랩','아동청소년극창작','무대언어','연출과 인물','무대감독','공연영상','작화','조명LAB','공연 SR','공연 Sound','연극교수학습방법','연극교육프로그램개발','연극의 스타일','세계연극사'];
-  function ord(s){for(var i=0;i<ORD.length;i++)if(s.name.indexOf(ORD[i])===0)return i;return 99}
-  var cnt={};all.forEach(function(s){cnt[s.code]=(cnt[s.code]||0)+1});
-  function nm(s){return s.name.replace('(캡스톤디자인)','').replace(/IV$/,'Ⅳ').replace(/III$/,'Ⅲ').replace(/II$/,'Ⅱ').replace(/I$/,'Ⅰ')+(cnt[s.code]>1?'('+s.sec+')':'')}
   var yrs=[1,2,3].filter(function(y){return !F.yr||F.yr===y});
-  var cols=yrs.map(function(y){return all.filter(function(s){return s.yr===y&&(!F.cls||s.cls===F.cls)&&(!F.track||s.track===F.track)}).sort(function(a,b){return ord(a)-ord(b)||a.code.localeCompare(b.code)||a.sec.localeCompare(b.sec)})});
-  var n=Math.max.apply(null,cols.map(function(c){return c.length}).concat([0]));
   var h='<h2>교육과정표</h2><p class="lead">[연극전공] 교육과정 시트와 같은 구성으로 2022년부터 2026년까지 학기별로 봅니다. 학년별로 분반을 나란히 놓고 학점, 시수, 담당교수를 적었습니다. 과목명을 누르면 상세 내용이 열립니다.</p>';
-  h+=selHtml+'<div class="tabsel"><span class="sub">2026년은 강의계획서에서 만든 표입니다. 같은 교수, 같은 시간, 같은 계획서로 함께 운영되는 분반은 학점과 시수를 한 번만 적고 나머지는 비워 두었습니다.</span></div>';
+  h+=selHtml+'<div class="tabsel"><span class="sub">2026년은 강의계획서에서 만든 표이고 연극전공, 연기전공, 무용전공이 차례로 이어집니다. 같은 교수, 같은 시간으로 함께 운영되는 분반은 학점과 시수를 한 번만 적고 나머지는 비워 두었습니다. 2025년까지는 시트에 있는 연극전공만 나옵니다.</span></div>';
   h+='<div class="panel"><div class="scroll"><table class="grid sheet"><thead><tr>'+yrs.map(function(y){return '<th colspan="5" class="yh">'+y+'학년</th>'}).join('')+'</tr><tr>'+yrs.map(function(){return '<th class="bl">교과목명</th><th class="num">학점</th><th class="num">시수</th><th>담당교수(1안)</th><th>담당교수(2안)</th>'}).join('')+'</tr></thead><tbody>';
-  var tot=yrs.map(function(){return [0,0]});
-  for(var i=0;i<n;i++){h+='<tr>'+cols.map(function(c,j){var s=c[i];if(!s)return '<td class="bl"></td><td></td><td></td><td></td><td></td>';
-    var own=s._own;if(own){tot[j][0]+=s.cr;tot[j][1]+=s.hr}
-    return '<td class="bl" style="box-shadow:inset 4px 0 0 '+tc(s.track)+'"><button type="button" class="lnk" data-course="'+s.code+'">'+esc(nm(s))+'</button>'+(s.cls==='전공필수'?' <span class="pill req">필수</span>':'')+'</td><td class="num">'+(own?s.cr:'')+'</td><td class="num">'+(own?s.hr:'')+'</td><td>'+esc(s.prof)+'</td><td>'+esc(s.team?(s.tp?s.tp+'(팀티칭)':'팀티칭'):'')+(own?'':' <span class="pill xl" data-tip="다른 분반과 함께 운영되어 학점과 시수를 따로 세지 않았습니다.">합반</span>')+'</td>'}).join('')+'</tr>'}
-  h+='</tbody><tfoot><tr>'+tot.map(function(t){return '<td class="bl"><b>합계</b></td><td class="num"><b>'+t[0]+'</b></td><td class="num"><b>'+t[1]+'</b></td><td></td><td></td>'}).join('')+'</tr></tfoot></table></div>'+legendTracks(5)+'</div>';
-  var tc0=sum(tot,function(t){return t[0]}),th0=sum(tot,function(t){return t[1]});
-  h+='<div class="cols"><div class="panel"><h3>합계</h3><div class="kpis" style="margin:0"><div class="kpi"><b>'+tc0+'</b><span>총학점</span></div><div class="kpi"><b>'+th0+'</b><span>총시수</span></div><div class="kpi"><b>'+sum(cols,function(c){return c.length})+'</b><span>분반</span></div></div><p class="note">2026 강의계획서에 실린 전공 과목만 넣었습니다. 2025-1 시트에 있던 교양 과목(대학생활과진로설계 등)과 다른 학부 개설 과목은 강의계획서 묶음에 없어 빠져 있습니다.</p></div>';
-  var ph={};cols.forEach(function(c){c.forEach(function(s){if(s._own)ph[s.prof]=(ph[s.prof]||0)+s.hr})});
-  h+='<div class="panel"><h3>교수별 시수</h3>'+bars(Object.keys(ph).map(function(k){return [k,ph[k]]}).sort(function(a,b){return b[1]-a[1]}),null,'시수')+'</div></div>';
+  var MJ=[['연극',TH],['연기',AC],['무용',DN]],res=[],gt=yrs.map(function(){return [0,0]});
+  MJ.forEach(function(M){
+    var all=M[1].filter(function(s){return s.sem===sem});
+    // 합반은 묶음의 첫 분반(낮은 학년, 필수 먼저)에만 학점과 시수를 적는다
+    // 시트와 같은 규칙: 같은 학기에 교수와 요일·교시가 같으면 합반. 낮은 학년, 연극제작실습 먼저.
+    var owner={};all.slice().sort(function(a,b){return a.yr-b.yr||(a.name.indexOf('연극제작실습')===0?0:1)-(b.name.indexOf('연극제작실습')===0?0:1)||a.code.localeCompare(b.code)||a.sec.localeCompare(b.sec)}).forEach(function(s){var k=s.slots.length?tk(s):s.prof+'|'+fam(s);if(!s.slots.length){var m=all.filter(function(x){return x.prof===s.prof&&x.slots.length&&fam(x)===fam(s)})[0];if(m)k=tk(m)}if(!owner[k])owner[k]=s.id;s._own=owner[k]===s.id});
+    var cnt={};all.forEach(function(s){cnt[s.code]=(cnt[s.code]||0)+1});
+    function nm(s){return s.name.replace('(캡스톤디자인)','').replace(/IV$/,'Ⅳ').replace(/III$/,'Ⅲ').replace(/II$/,'Ⅱ').replace(/I$/,'Ⅰ')+(cnt[s.code]>1?'('+s.sec+')':'')}
+    var cols=yrs.map(function(y){return all.filter(function(s){return s.yr===y&&(!F.cls||s.cls===F.cls)&&(!F.track||s.track===F.track)}).sort(function(a,b){return ord(a)-ord(b)||a.code.localeCompare(b.code)||a.sec.localeCompare(b.sec)})});
+    var n=Math.max.apply(null,cols.map(function(c){return c.length}).concat([0]));
+    var tot=yrs.map(function(){return [0,0]});
+    h+='<tr class="mjrow"><th colspan="'+yrs.length*5+'">'+M[0]+'전공</th></tr>';
+    if(!n)h+='<tr><td class="bl" colspan="'+yrs.length*5+'" style="color:var(--ink-2)">조건에 맞는 과목이 없습니다.</td></tr>';
+    for(var i=0;i<n;i++){h+='<tr>'+cols.map(function(c,j){var s=c[i];if(!s)return '<td class="bl"></td><td></td><td></td><td></td><td></td>';
+      var own=s._own;if(own){tot[j][0]+=s.cr;tot[j][1]+=s.hr;gt[j][0]+=s.cr;gt[j][1]+=s.hr}
+      return '<td class="bl" style="box-shadow:inset 4px 0 0 '+tc(s.track)+'"><button type="button" class="lnk" data-course="'+s.code+'">'+esc(nm(s))+'</button>'+(s.cls==='전공필수'?' <span class="pill req">필수</span>':'')+'</td><td class="num">'+(own?s.cr:'')+'</td><td class="num">'+(own?s.hr:'')+'</td><td>'+esc(s.prof)+'</td><td>'+esc(s.team?(s.tp?s.tp+'(팀티칭)':'팀티칭'):'')+(own?'':' <span class="pill xl" data-tip="다른 분반과 함께 운영되어 학점과 시수를 따로 세지 않았습니다.">합반</span>')+'</td>'}).join('')+'</tr>'}
+    h+='<tr class="subtot">'+tot.map(function(t){return '<td class="bl"><b>'+M[0]+'전공 합계</b></td><td class="num"><b>'+t[0]+'</b></td><td class="num"><b>'+t[1]+'</b></td><td></td><td></td>'}).join('')+'</tr>';
+    var ph={};cols.forEach(function(c){c.forEach(function(s){if(s._own)ph[s.prof]=(ph[s.prof]||0)+s.hr})});
+    res.push({mj:M[0],cr:sum(tot,function(t){return t[0]}),hr:sum(tot,function(t){return t[1]}),n:sum(cols,function(c){return c.length}),ph:ph});
+  });
+  h+='</tbody><tfoot><tr>'+gt.map(function(t){return '<td class="bl"><b>세 전공 합계</b></td><td class="num"><b>'+t[0]+'</b></td><td class="num"><b>'+t[1]+'</b></td><td></td><td></td>'}).join('')+'</tr></tfoot></table></div>'+legendTracks(11)+'</div>';
+  h+='<div class="panel"><h3>합계</h3><div class="scroll"><table class="grid"><thead><tr><th></th><th class="num">총학점</th><th class="num">총시수</th><th class="num">분반</th></tr></thead><tbody>'+res.map(function(r){return '<tr><td><b>'+r.mj+'전공</b></td><td class="num">'+r.cr+'</td><td class="num">'+r.hr+'</td><td class="num">'+r.n+'</td></tr>'}).join('')+'</tbody></table></div><p class="note">2026 강의계획서에 실린 전공 과목만 넣었습니다. 2025-1 시트에 있던 교양 과목(대학생활과진로설계 등)과 다른 학부 개설 과목은 강의계획서 묶음에 없어 빠져 있습니다.</p></div>';
+  h+='<div class="cols">'+res.map(function(r){return '<div class="panel"><h3>'+r.mj+'전공 교수별 시수</h3>'+bars(Object.keys(r.ph).map(function(k){return [k,r.ph[k]]}).sort(function(a,b){return b[1]-a[1]}),null,'시수')+'</div>'}).join('')+'</div>';
   return h;
 }
 
@@ -513,7 +519,7 @@ document.addEventListener('mouseover',function(e){
 document.addEventListener('mousemove',function(e){var tip=$('tip');if(tip.style.display==='block'){var x=e.clientX+14,y=e.clientY+14,w=tip.offsetWidth,hh=tip.offsetHeight;if(x+w>window.innerWidth-8)x=e.clientX-w-10;if(y+hh>window.innerHeight-8)y=e.clientY-hh-10;tip.style.left=Math.max(4,x)+'px';tip.style.top=Math.max(4,y)+'px'}});
 window.addEventListener('hashchange',function(){render();window.scrollTo(0,0)});
 
-Promise.all([fetch('data.json?v=1796615639').then(function(r){return r.json()}),fetch('past.json?v=1796615639').then(function(r){return r.json()}).catch(function(){return {}})]).then(function(a){
+Promise.all([fetch('data.json?v=1796619814').then(function(r){return r.json()}),fetch('past.json?v=1796619814').then(function(r){return r.json()}).catch(function(){return {}})]).then(function(a){
   var d=a[0];PAST=a[1]||{};
   D=d;S=d.sections;TAGS=d.tags;
   TH=S.filter(function(s){return s.mj==='연극'});AC=S.filter(function(s){return s.mj==='연기'});DN=S.filter(function(s){return s.mj==='무용'});
