@@ -1,11 +1,11 @@
 (function(){
 'use strict';
 var PAST={};
-var D, S, TAGS, TH, AC, COURSES, ACOURSES, byCode={};
+var D, S, TAGS, TH, AC, DN, COURSES, ACOURSES, DCOURSES, byCode={};
 var F={sem:0,yr:0,cls:'',track:''};
 var VIEW={comp:'core',course:'',};
-var TRACKS=['이론','제작','창작·연출','디자인·기술','교육','연기','신체','소리·화술','노래·뮤지컬'];
-var TCOL={'이론':'--t1','제작':'--t2','창작·연출':'--t3','디자인·기술':'--t4','교육':'--t5','연기':'--t6','신체':'--t7','소리·화술':'--t8','노래·뮤지컬':'--t9','기타':'--t9'};
+var TRACKS=['이론','제작','창작·연출','디자인·기술','교육','연기','신체','소리·화술','노래·뮤지컬','무용 실기','안무·창작'];
+var TCOL={'이론':'--t1','제작':'--t2','창작·연출':'--t3','디자인·기술':'--t4','교육':'--t5','연기':'--t6','신체':'--t7','소리·화술':'--t8','노래·뮤지컬':'--t9','무용 실기':'--t10','안무·창작':'--t11','기타':'--t9'};
 var TABS=[['path','학생 이수 경로'],['table','교육과정표'],['competency','역량'],['content','수업 내용'],['faculty','교수'],['operations','운영'],['majors','전공 간 비교'],['simulator','개편 시뮬레이션']];
 var $=function(id){return document.getElementById(id)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -66,10 +66,10 @@ function render(){
   if(r==='simulator')simBind();
 }
 function legendTracks(n){return '<div class="legend">'+TRACKS.slice(0,n||5).map(function(t){return '<span><i class="dot" style="background:'+tc(t)+'"></i>'+t+'</span>'}).join('')+'</div>'}
-function bars(rows,max,unit,cls){ // rows: [label,value,(value2)]
-  max=max||Math.max.apply(null,rows.map(function(r){return Math.max(r[1],r[2]||0)}))||1;
-  return rows.map(function(r){var two=r.length>2;
-    return '<div class="bar'+(two?' bar2':'')+'" data-tip="'+esc(r[0]+': '+fmt(r[1],1)+(unit||'')+(two?' / '+fmt(r[2],1)+(unit||''):''))+'"><span>'+esc(r[0])+'</span><div class="tr"><i style="width:'+(r[1]/max*100)+'%"></i>'+(two?'<i class="b" style="width:'+(r[2]/max*100)+'%"></i>':'')+'</div><span class="v">'+fmt(r[1],1)+(two?' / '+fmt(r[2],1):'')+'</span></div>'}).join('');
+function bars(rows,max,unit,cls){ // rows: [label,value,(value2),(value3)]
+  max=max||Math.max.apply(null,rows.map(function(r){return Math.max.apply(null,r.slice(1))}))||1;
+  return rows.map(function(r){var n=r.length-1,vs=r.slice(1),txt=vs.map(function(v){return fmt(v,1)}).join(' / ');
+    return '<div class="bar'+(n>1?' bar'+n:'')+'" data-tip="'+esc(r[0]+': '+vs.map(function(v){return fmt(v,1)+(unit||'')}).join(' / '))+'"><span>'+esc(r[0])+'</span><div class="tr">'+vs.map(function(v,i){return '<i'+(i?' class="'+'bc'[i-1]+'"':'')+' style="width:'+(v/max*100)+'%"></i>'}).join('')+'</div><span class="v">'+txt+'</span></div>'}).join('');
 }
 function courseCard(c,extra){
   return '<button type="button" class="card'+(extra||'')+'" style="--tc:'+tc(c.track)+'" data-course="'+c.code+'" data-ser="'+esc(c.ser||'')+'">'+
@@ -199,7 +199,7 @@ function pastTrack(n){
 function compCols(kind,list){
   var m={};list.forEach(function(c){Object.keys(c[kind]).forEach(function(k){m[k]=(m[k]||0)+1})});
   // 연극, 연기 전체에서 등장한 열을 모두 보여 빈 역량이 드러나게 한다
-  var all={};COURSES.concat(kind==='core'?ACOURSES:[]).forEach(function(c){Object.keys(c[kind]).forEach(function(k){all[k]=1})});
+  var all={};COURSES.concat(kind==='core'?ACOURSES.concat(DCOURSES):[]).forEach(function(c){Object.keys(c[kind]).forEach(function(k){all[k]=1})});
   var keys=Object.keys(all);
   var order=['예술혼','공감소통성','실험정신','기술준비성','기술선도성','기업가정신','글로벌역량'];
   keys.sort(function(a,b){var ga=a.split('|')[0],gb=b.split('|')[0];
@@ -342,37 +342,47 @@ function vOps(){
 /* ---------- 6. 전공 간 비교 ---------- */
 function cos(a,b){var d=0,x=0,y=0;for(var i=0;i<a.length;i++){d+=a[i]*b[i];x+=a[i]*a[i];y+=b[i]*b[i]}return x&&y?d/Math.sqrt(x*y):0}
 function vMajors(){
-  var h='<h2>전공 간 비교</h2><p class="lead">연극전공과 연기전공의 2026년 과목을 나란히 놓았습니다. 겹치는 지점과 함께 할 수 있는 지점을 찾는 화면입니다.</p>';
-  function stat(list,cs){return [cs.length,list.length,groups(list).length,uniq(list.map(function(s){return s.prof})).length,sum(cs.filter(function(c){return c.cls==='전공필수'}),function(c){return c.cr})]}
-  var a=stat(TH,COURSES),b=stat(AC,ACOURSES);
-  h+='<div class="panel"><div class="scroll"><table class="grid"><thead><tr><th></th><th class="num">교과목</th><th class="num">분반</th><th class="num">수업 단위</th><th class="num">교수</th><th class="num">전공필수 학점</th></tr></thead><tbody><tr><td><b>연극전공</b></td>'+a.map(function(v){return '<td class="num">'+v+'</td>'}).join('')+'</tr><tr><td><b>연기전공</b></td>'+b.map(function(v){return '<td class="num">'+v+'</td>'}).join('')+'</tr></tbody></table></div></div>';
+  var MJ=[['연극',TH,COURSES,'--t1'],['연기',AC,ACOURSES,'--t2'],['무용',DN,DCOURSES,'--t3']];
+  var mjLegend='<div class="legend">'+MJ.map(function(m){return '<span><i class="dot" style="background:var('+m[3]+')"></i>'+m[0]+'전공</span>'}).join('')+'</div>';
+  var h='<h2>전공 간 비교</h2><p class="lead">연극전공, 연기전공, 무용전공의 2026년 과목을 나란히 놓았습니다. 겹치는 지점과 함께 할 수 있는 지점을 찾는 화면입니다.</p>';
+  function stat(list,cs){return [cs.length,list.length,groups(list).length,uniq(list.map(function(s){return s.prof})).length,sum(cs.filter(function(c){return c.cls==='전공필수'}),function(c){return c.cr}),sum(cs,function(c){return c.cr})]}
+  h+='<div class="panel"><div class="scroll"><table class="grid"><thead><tr><th></th><th class="num">교과목</th><th class="num">분반</th><th class="num">수업 단위</th><th class="num">교수</th><th class="num">전공필수 학점</th><th class="num">개설 학점</th></tr></thead><tbody>'+MJ.map(function(m){return '<tr><td><b>'+m[0]+'전공</b></td>'+stat(m[1],m[2]).map(function(v){return '<td class="num">'+v+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div><p class="note">수업 단위는 같은 교수, 같은 계획서로 묶이는 합반을 하나로 센 수입니다. 개설 학점은 교과목별 학점을 한 번씩 더한 값입니다.</p></div>';
   // 학기별 나란히
   h+='<div class="panel"><h3>학기별 개설 과목</h3><div class="scroll"><div class="path" style="grid-template-columns:70px repeat(6,minmax(150px,1fr))"><div></div>';
   for(var y=1;y<=3;y++)for(var s=1;s<=2;s++)h+='<div class="hd">'+semLabel(y,s)+'</div>';
-  [['연극',COURSES],['연기',ACOURSES]].forEach(function(mj){h+='<div class="rowhd">'+mj[0]+'</div>';
-    for(var y=1;y<=3;y++)for(var s=1;s<=2;s++)h+='<div class="cell">'+mj[1].filter(function(c){return c.yr===y&&c.sem===s}).map(function(c){return courseCard(c)}).join('')+'</div>'});
-  h+='</div></div>'+legendTracks(9)+'</div>';
+  MJ.forEach(function(mj){h+='<div class="rowhd">'+mj[0]+'</div>';
+    for(var y=1;y<=3;y++)for(var s=1;s<=2;s++)h+='<div class="cell">'+mj[2].filter(function(c){return c.yr===y&&c.sem===s}).map(function(c){return courseCard(c)}).join('')+'</div>'});
+  h+='</div></div>'+legendTracks(11)+'</div>';
+  // 계열 구성
+  var trs=TRACKS.concat(['기타']);
+  h+='<div class="panel"><h3>전공별 계열 구성 (개설 학점 중 %)</h3><div class="scroll"><table class="grid"><thead><tr><th></th>'+trs.map(function(t){return '<th class="num"><i class="dot" style="background:'+tc(t)+'"></i> '+t+'</th>'}).join('')+'</tr></thead><tbody>'+MJ.map(function(m){var tot=sum(m[2],function(c){return c.cr})||1;return '<tr><td><b>'+m[0]+'전공</b></td>'+trs.map(function(t){var v=sum(m[2].filter(function(c){return c.track===t}),function(c){return c.cr})/tot*100;return '<td class="num"'+(v?'':' style="color:var(--ink-3,#999)"')+'>'+(v?fmt(v,0)+'%':'·')+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div><p class="note">계열은 과목명을 기준으로 자동 분류한 것입니다.</p></div>';
   // 공동 교수
-  var ap={};AC.forEach(function(s){(ap[s.prof]=ap[s.prof]||[]).push(s)});
-  var tp={};TH.forEach(function(s){(tp[s.prof]=tp[s.prof]||[]).push(s)});
-  var both=Object.keys(tp).filter(function(p){return ap[p]});
+  var pm={};MJ.forEach(function(m,i){m[1].forEach(function(s){var o=pm[s.prof]=pm[s.prof]||[[],[],[]];o[i].push(s)})});
+  var both=Object.keys(pm).filter(function(p){return pm[p].filter(function(l){return l.length}).length>1});
+  var dboth=both.filter(function(p){return pm[p][2].length});
   function names(l){return uniq(l.map(function(s){return s.name.replace('(캡스톤디자인)','')})).map(function(n){return '<span class="chip">'+esc(n)+'</span>'}).join('')}
-  h+='<div class="cols"><div class="panel"><h3>두 전공을 모두 가르치는 교수 ('+both.length+'명)</h3><div class="scroll"><table class="grid"><thead><tr><th>교수</th><th>연극전공</th><th>연기전공</th></tr></thead><tbody>'+both.map(function(p){return '<tr><td style="white-space:nowrap"><b>'+esc(p)+'</b></td><td>'+names(tp[p])+'</td><td>'+names(ap[p])+'</td></tr>'}).join('')+'</tbody></table></div></div>';
+  h+='<div class="cols"><div class="panel"><h3>둘 이상의 전공을 가르치는 교수 ('+both.length+'명)</h3><div class="scroll"><table class="grid"><thead><tr><th>교수</th><th>연극전공</th><th>연기전공</th><th>무용전공</th></tr></thead><tbody>'+both.map(function(p){return '<tr><td style="white-space:nowrap"><b>'+esc(p)+'</b></td>'+pm[p].map(function(l){return '<td>'+names(l)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>'+(dboth.length?'':'<p class="note">무용전공 교수 '+uniq(DN.map(function(s){return s.prof})).length+'명 중 연극전공이나 연기전공 수업을 함께 맡는 교수는 없습니다.</p>')+'</div>';
   // 주제 프로필
-  function prof(cs){var t=TAGS.map(function(){return 0}),n=0;cs.forEach(function(c){c.plans.forEach(function(p){n+=15;p.weeks.forEach(function(w){w.g.forEach(function(g){t[g]++})})})});return t.map(function(v){return v/n*100})}
-  var pa=prof(COURSES),pb=prof(ACOURSES);
-  h+='<div class="panel"><h3>수업 내용 주제 비교 (전체 주차 중 %)</h3><div class="legend"><span><i class="dot" style="background:var(--t1)"></i>연극전공</span><span><i class="dot" style="background:var(--t2)"></i>연기전공</span></div>'+bars(TAGS.map(function(t,i){return [t,pa[i],pb[i]]}).sort(function(x,y){return (y[1]+y[2])-(x[1]+x[2])}),null,'%')+'</div></div>';
+  function prof(cs){var t=TAGS.map(function(){return 0}),n=0;cs.forEach(function(c){c.plans.forEach(function(p){n+=15;p.weeks.forEach(function(w){w.g.forEach(function(g){t[g]++})})})});return t.map(function(v){return v/(n||1)*100})}
+  var pp=MJ.map(function(m){return prof(m[2])});
+  h+='<div class="panel"><h3>수업 내용 주제 비교 (전체 주차 중 %)</h3>'+mjLegend+bars(TAGS.map(function(t,i){return [t,pp[0][i],pp[1][i],pp[2][i]]}).sort(function(x,y){return (y[1]+y[2]+y[3])-(x[1]+x[2]+x[3])}),null,'%')+'</div></div>';
   // 핵심역량 비교
-  function coreShare(list){var m={},n=list.length;list.forEach(function(s){s.core.forEach(function(k){m[k[1]]=(m[k[1]]||0)+k[2]/n})});return m}
-  var ca=coreShare(TH),cb=coreShare(AC),ks=uniq(Object.keys(ca).concat(Object.keys(cb))).sort(function(x,y){return ((ca[y]||0)+(cb[y]||0))-((ca[x]||0)+(cb[x]||0))});
-  h+='<div class="cols"><div class="panel"><h3>핵심역량 하위역량 비중 비교 (분반 평균 %)</h3><div class="legend"><span><i class="dot" style="background:var(--t1)"></i>연극전공</span><span><i class="dot" style="background:var(--t2)"></i>연기전공</span></div>'+bars(ks.map(function(k){return [k,ca[k]||0,cb[k]||0]}),null,'%')+'</div>';
+  function coreShare(list){var m={},n=list.length||1;list.forEach(function(s){s.core.forEach(function(k){m[k[1]]=(m[k[1]]||0)+k[2]/n})});return m}
+  var cc=MJ.map(function(m){return coreShare(m[1])});
+  function ct(k){return (cc[0][k]||0)+(cc[1][k]||0)+(cc[2][k]||0)}
+  var ks=uniq(Object.keys(cc[0]).concat(Object.keys(cc[1]),Object.keys(cc[2]))).sort(function(x,y){return ct(y)-ct(x)});
+  h+='<div class="cols"><div class="panel"><h3>핵심역량 하위역량 비중 비교 (분반 평균 %)</h3>'+mjLegend+bars(ks.map(function(k){return [k,cc[0][k]||0,cc[1][k]||0,cc[2][k]||0]}),null,'%')+'</div>';
   // 접점 후보
-  var pairs=[];COURSES.forEach(function(x){ACOURSES.forEach(function(yv){var c=cos(x.tags,yv.tags);pairs.push([c,x,yv])})});
-  pairs.sort(function(p,q){return q[0]-p[0]});
-  var seen={},top=[];pairs.forEach(function(p){var k=(p[1].ser||p[1].name)+'|'+(p[2].ser||p[2].name);if(!seen[k]&&top.length<12){seen[k]=1;top.push(p)}});
-  h+='<div class="panel"><h3>내용이 가까운 과목 쌍 (접점 후보)</h3><div class="scroll"><table class="grid"><thead><tr><th>연극전공</th><th>연기전공</th><th class="num">유사도</th></tr></thead><tbody>'+top.map(function(p){return '<tr><td><span class="chip" style="cursor:pointer;border-left:4px solid '+tc(p[1].track)+'" data-course="'+p[1].code+'">'+esc(p[1].name)+' ('+p[1].yr+'-'+p[1].sem+')</span></td><td><span class="chip" style="cursor:pointer;border-left:4px solid '+tc(p[2].track)+'" data-course="'+p[2].code+'">'+esc(p[2].name)+' ('+p[2].yr+'-'+p[2].sem+')</span></td><td class="num">'+fmt(p[0]*100)+'</td></tr>'}).join('')+'</tbody></table></div><p class="note">주제 태그 분포가 비슷한 순서입니다(100이면 같은 분포). 자동 계산이므로 실제 협업 가능성은 과목을 눌러 주차 계획을 직접 확인해 주세요.</p></div></div>';
+  function chip(c){return '<span class="chip" style="cursor:pointer;border-left:4px solid '+tc(c.track)+'" data-course="'+c.code+'">'+esc(c.name)+' ('+c.yr+'-'+c.sem+')</span>'}
+  function pairTable(A,B,n){var pairs=[];A[2].forEach(function(x){B[2].forEach(function(yv){pairs.push([cos(x.tags,yv.tags),x,yv])})});
+    pairs.sort(function(p,q){return q[0]-p[0]});
+    var seen={},top=[];pairs.forEach(function(p){var k=(p[1].ser||p[1].name)+'|'+(p[2].ser||p[2].name);if(!seen[k]&&top.length<n){seen[k]=1;top.push(p)}});
+    return '<h4 style="margin:10px 0 4px">'+A[0]+'전공 × '+B[0]+'전공</h4><div class="scroll"><table class="grid"><thead><tr><th>'+A[0]+'전공</th><th>'+B[0]+'전공</th><th class="num">유사도</th></tr></thead><tbody>'+top.map(function(p){return '<tr><td>'+chip(p[1])+'</td><td>'+chip(p[2])+'</td><td class="num">'+fmt(p[0]*100)+'</td></tr>'}).join('')+'</tbody></table></div>'}
+  h+='<div class="panel"><h3>내용이 가까운 과목 쌍 (접점 후보)</h3>'+pairTable(MJ[0],MJ[1],8)+pairTable(MJ[0],MJ[2],8)+pairTable(MJ[1],MJ[2],8)+'<p class="note">주제 태그 분포가 비슷한 순서입니다(100이면 같은 분포). 자동 계산이므로 실제 협업 가능성은 과목을 눌러 주차 계획을 직접 확인해 주세요.</p></div></div>';
   var aw=ACOURSES.filter(function(c){return c.name.indexOf('창작워크숍')>=0});
-  h+='<div class="panel"><h3>눈에 띄는 점</h3><div class="find">연기전공에는 제작 전담 과목이 없고 '+esc(aw.map(function(c){return c.name+'('+c.yr+'-'+c.sem+')'}).join(', '))+'이 제작에 가장 가깝습니다. 연극전공은 2, 3학년 제작실습 I~IV가 중심이어서 이 과목들이 두 전공이 만나는 지점으로 보입니다.</div><div class="find">연극전공 교수 중 '+both.length+'명이 연기전공 수업도 맡고 있습니다. 공동 운영을 설계할 때 먼저 볼 수 있는 연결 고리입니다.</div></div>';
+  var dp=DCOURSES.filter(function(c){return c.track==='제작'}),dprac=sum(DCOURSES.filter(function(c){return c.track==='무용 실기'}),function(c){return c.cr}),dtot=sum(DCOURSES,function(c){return c.cr})||1;
+  var tboth=both.filter(function(p){return pm[p][0].length&&pm[p][1].length});
+  h+='<div class="panel"><h3>눈에 띄는 점</h3><div class="find">연기전공에는 제작 전담 과목이 없고 '+esc(aw.map(function(c){return c.name+'('+c.yr+'-'+c.sem+')'}).join(', '))+'이 제작에 가장 가깝습니다. 연극전공은 2, 3학년 제작실습 I~IV가 중심이어서 이 과목들이 두 전공이 만나는 지점으로 보입니다.</div><div class="find">연극전공 교수 중 '+tboth.length+'명이 연기전공 수업도 맡고 있습니다. 공동 운영을 설계할 때 먼저 볼 수 있는 연결 고리입니다.</div><div class="find">무용전공은 개설 학점의 '+fmt(dprac/dtot*100,0)+'%가 실기 계열이고, 제작 계열은 '+esc(uniq(dp.map(function(c){return c.name.replace('(캡스톤디자인)','')})).join(', '))+'입니다. 연극전공 제작실습과 이름과 성격이 같아 공동 제작을 검토할 수 있는 지점입니다.</div><div class="find">무용전공은 교수가 다른 두 전공과 겹치지 않고 합반도 없습니다('+DN.length+'개 분반이 모두 별도 수업). 협업은 교수 공유보다 과목 단위 연결로 설계해야 합니다.</div></div>';
   return h;
 }
 
@@ -502,15 +512,15 @@ document.addEventListener('mouseover',function(e){
 document.addEventListener('mousemove',function(e){var tip=$('tip');if(tip.style.display==='block'){var x=e.clientX+14,y=e.clientY+14,w=tip.offsetWidth,hh=tip.offsetHeight;if(x+w>window.innerWidth-8)x=e.clientX-w-10;if(y+hh>window.innerHeight-8)y=e.clientY-hh-10;tip.style.left=Math.max(4,x)+'px';tip.style.top=Math.max(4,y)+'px'}});
 window.addEventListener('hashchange',function(){render();window.scrollTo(0,0)});
 
-Promise.all([fetch('data.json?v=1796581021').then(function(r){return r.json()}),fetch('past.json?v=1796581021').then(function(r){return r.json()}).catch(function(){return {}})]).then(function(a){
+Promise.all([fetch('data.json?v=1796615398').then(function(r){return r.json()}),fetch('past.json?v=1796615398').then(function(r){return r.json()}).catch(function(){return {}})]).then(function(a){
   var d=a[0];PAST=a[1]||{};
   D=d;S=d.sections;TAGS=d.tags;
-  TH=S.filter(function(s){return s.mj==='연극'});AC=S.filter(function(s){return s.mj==='연기'});
-  COURSES=buildCourses(TH);ACOURSES=buildCourses(AC);
-  COURSES.concat(ACOURSES).forEach(function(c){byCode[c.code]=c});
+  TH=S.filter(function(s){return s.mj==='연극'});AC=S.filter(function(s){return s.mj==='연기'});DN=S.filter(function(s){return s.mj==='무용'});
+  COURSES=buildCourses(TH);ACOURSES=buildCourses(AC);DCOURSES=buildCourses(DN);
+  COURSES.concat(ACOURSES,DCOURSES).forEach(function(c){byCode[c.code]=c});
   try{var f=JSON.parse(localStorage.getItem('curr-filter')||'null');if(f)for(var k in F)if(f[k]!=null)F[k]=f[k]}catch(e){}
   simLoad();
-  $('subline').textContent='서울예술대학교 공연학부 · 강의계획서 '+S.length+'개(연극 '+TH.length+', 연기 '+AC.length+') 기반';
+  $('subline').textContent='서울예술대학교 공연학부 · 강의계획서 '+S.length+'개(연극 '+TH.length+', 연기 '+AC.length+', 무용 '+DN.length+') 기반';
   render();
 }).catch(function(e){$('main').innerHTML='<p class="lead">자료를 불러오지 못했습니다. 페이지를 새로 고쳐 주세요. ('+esc(e.message)+')</p>'});
 })();

@@ -11,7 +11,7 @@
 :root{
   --bg:#f3f5f8; --surface:#ffffff; --surface-2:#e9edf3; --line:#d5dbe4;
   --ink:#16202e; --ink-2:#56627a; --accent:#1b4f9c; --accent-soft:#dfe9f8;
-  --t1:#257de0; --t2:#f47230; --t3:#00b894; --t4:#f2a600; --t5:#ee7fac; --t6:#008a17; --t7:#6a4ce2; --t8:#ec4647; --t9:#8a94a6;
+  --t1:#257de0; --t2:#f47230; --t3:#00b894; --t4:#f2a600; --t5:#ee7fac; --t6:#008a17; --t7:#6a4ce2; --t8:#ec4647; --t9:#8a94a6; --t10:#0a9bbd; --t11:#a0652a;
   --h0:#eef2f7; --h1:#cce3fd; --h2:#9dc8f7; --h3:#6aabf1; --h4:#338ced; --h5:#1b64be; --h6:#0e3d7e;
   --good:#0aac23; --warn:#fbb315; --crit:#dc3c3d;
   --font-display:"Nanum Myeongjo","Noto Serif KR",serif;
@@ -21,14 +21,14 @@
   :root:not([data-theme="light"]){ color-scheme:dark;
     --bg:#111620; --surface:#1a212d; --surface-2:#242d3c; --line:#344053;
     --ink:#e9edf4; --ink-2:#9aa6bb; --accent:#7fb0f5; --accent-soft:#22344f;
-    --t1:#338ced; --t2:#e76624; --t3:#00a888; --t4:#d28e05; --t5:#e24d8b; --t6:#0aac23; --t7:#9887ef; --t8:#eb6263; --t9:#7c869a;
+    --t1:#338ced; --t2:#e76624; --t3:#00a888; --t4:#d28e05; --t5:#e24d8b; --t6:#0aac23; --t7:#9887ef; --t8:#eb6263; --t9:#7c869a; --t10:#1fb3d4; --t11:#c08a50;
     --h0:#202836; --h1:#0e3d7e; --h2:#1757ac; --h3:#2370cd; --h4:#338ced; --h5:#6aabf1; --h6:#b6d5f8;
   }
 }
 :root[data-theme="dark"]{ color-scheme:dark;
   --bg:#111620; --surface:#1a212d; --surface-2:#242d3c; --line:#344053;
   --ink:#e9edf4; --ink-2:#9aa6bb; --accent:#7fb0f5; --accent-soft:#22344f;
-  --t1:#338ced; --t2:#e76624; --t3:#00a888; --t4:#d28e05; --t5:#e24d8b; --t6:#0aac23; --t7:#9887ef; --t8:#eb6263; --t9:#7c869a;
+  --t1:#338ced; --t2:#e76624; --t3:#00a888; --t4:#d28e05; --t5:#e24d8b; --t6:#0aac23; --t7:#9887ef; --t8:#eb6263; --t9:#7c869a; --t10:#1fb3d4; --t11:#c08a50;
   --h0:#202836; --h1:#0e3d7e; --h2:#1757ac; --h3:#2370cd; --h4:#338ced; --h5:#6aabf1; --h6:#b6d5f8;
 }
 *{box-sizing:border-box}
@@ -104,6 +104,11 @@ table.heat tr.sep th{padding-top:12px;color:var(--ink-2);font-size:11.5px;text-a
 .bar2 .tr{height:22px;background:none}
 .bar2 .tr i{height:10px;bottom:auto}
 .bar2 .tr i.b{top:12px}
+.bar3 .tr{height:34px;background:none}
+.bar3 .tr i{height:10px;bottom:auto}
+.bar3 .tr i.b{top:12px}
+.bar3 .tr i.c{top:24px;background:var(--t3)}
+.bar3{grid-template-columns:minmax(90px,170px) 1fr 110px}
 .nolabel .bar{grid-template-columns:0 1fr 80px}
 .bar .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-2)}
 .mini{display:inline-block;width:60px;height:8px;background:var(--h0);border-radius:0 3px 3px 0;vertical-align:middle;margin-right:6px}.mini i{display:block;height:100%;background:var(--t1);border-radius:0 3px 3px 0}
@@ -142,6 +147,6 @@ tr.chg td:first-child{box-shadow:inset 3px 0 0 var(--t2)}
 <main id="main"><p class="lead">자료를 불러오는 중입니다.</p></main>
 <aside id="drawer" aria-label="과목 상세"></aside>
 <div id="tip" role="tooltip"></div>
-<script src="app.js?v=1796581021"></script>
+<script src="app.js?v=1796615398"></script>
 </body>
 </html>
